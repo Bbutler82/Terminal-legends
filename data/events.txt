@@ -1,0 +1,10 @@
+Ancient Shrine, heal
+Hidden Cache, gold
+Cursed Fog, damage
+Traveling Merchant, trade
+Mysterious Riddle, bonus
+Forgotten Shrine, heal
+Bandit Ambush, damage
+Ancient Treasure, gold
+Traveling Healer, heal
+Warrior's Blessing, bonus

@@ -1,0 +1,2 @@
+Enter your hero's name:
+Choose your class (Knight, Wizard, Rogue, Ranger):

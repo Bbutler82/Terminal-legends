@@ -1,0 +1,11 @@
+Cave Goblin,12,6,coins
+Dire Wolf,10,5,potion
+Forest Bandit,15,7,coins
+Restless Skeleton,18,8,coins
+Hill Ogre,24,11,potion
+Dark Sorcerer,22,12,coins
+Shadow Drake,30,14,treasure
+Frost Revenant,26,11,coins
+Venom Assassin,20,13,potion
+Ancient Golem,35,9,treasure
+Cursed Knight,28,12,coins
