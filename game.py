@@ -106,6 +106,9 @@ class Player(Character):
         self.gold = random.randint(10, 40)
         self.enemies_defeated = 0
 
+        self.experience = 0
+        self.experience_to_next_level = 30
+
         self.apply_class_bonus()
 
     def apply_class_bonus(self):
@@ -172,6 +175,37 @@ class Player(Character):
             return 60
         return 50
 
+    def gain_experience(self, amount):
+        """Add XP and check for level ups."""
+        self.experience += amount
+
+        print("You gained", amount, "XP.")
+
+        while self.experience >= self.experience_to_next_level:
+            self.level_up()
+
+    def level_up(self):
+        """Increase level and improve stats."""
+        self.experience -= self.experience_to_next_level
+        self.level += 1
+        self.experience_to_next_level += 20
+
+        hp_gain = random.randint(8, 15)
+        attack_gain = random.randint(1, 3)
+
+        self.max_hp += hp_gain
+        self.hp = self.max_hp
+        self.attack += attack_gain
+        self.ability_uses += 1
+
+        print("\n************************")
+        print("       LEVEL UP!")
+        print("************************")
+        print("Level:", self.level)
+        print("Max HP +", hp_gain)
+        print("Attack +", attack_gain)
+        print("Ability Uses +1")
+
     def to_dictionary(self):
         """Convert player data to a dictionary for saving."""
         return {
@@ -191,7 +225,9 @@ class Player(Character):
             "ability_uses": self.ability_uses,
             "gold": self.gold,
             "potions": self.potions,
-            "enemies_defeated": self.enemies_defeated
+            "enemies_defeated": self.enemies_defeated,
+            "experience": self.experience,
+            "experience_to_next_level": self.experience_to_next_level
         }
 
 
@@ -339,6 +375,7 @@ class Game:
         print("Hometown:", player.hometown)
         print("Quest:", player.quest)
         print("Level:", player.level)
+        print("XP:", str(player.experience) + "/" + str(player.experience_to_next_level))
         print("HP:", str(player.hp) + "/" + str(player.max_hp))
         print("Attack:", player.attack)
         print("Gold:", player.gold)
@@ -358,6 +395,39 @@ class Game:
             file.write("---------------------------------\n")
             for key, value in player_data.items():
                 file.write(f"{key.title().replace('_', ' ')}: {value}\n")
+
+    def load_character(self):
+        """Load the last saved character from JSON."""
+        try:
+            with open(SAVE_FILE, "r", encoding="utf-8") as file:
+                data = json.load(file)
+        except FileNotFoundError:
+            print("No saved character found.")
+            return False
+
+        self.player = Player(data["name"], data["class"])
+
+        self.player.race = data["race"]
+        self.player.weapon = data["weapon"]
+        self.player.ability = data["ability"]
+        self.player.weakness = data["weakness"]
+        self.player.hometown = data["hometown"]
+        self.player.quest = data["quest"]
+        self.player.hero_title.title = data["title"]
+        self.player.level = data["level"]
+        self.player.hp = data["hp"]
+        self.player.max_hp = data["max_hp"]
+        self.player.attack = data["attack"]
+        self.player.ability_uses = data["ability_uses"]
+        self.player.gold = data["gold"]
+        self.player.potions = data["potions"]
+        self.player.enemies_defeated = data["enemies_defeated"]
+
+        self.player.experience = data.get("experience", 0)
+        self.player.experience_to_next_level = data.get("experience_to_next_level", 30)
+
+        print("\nLoaded saved character:", self.player.name)
+        return True
 
     def load_enemies(self):
         lines = load_lines(DATA_FOLDER / "enemies.txt")
@@ -409,6 +479,159 @@ class Game:
 
         return False
 
+    def choice_scene(self):
+        scene = random.randint(1, 4)
+
+        if scene == 1:
+            self.fork_in_road_scene()
+        elif scene == 2:
+            self.abandoned_wagon_scene()
+        elif scene == 3:
+            self.ancient_shrine_scene()
+        else:
+            self.broken_bridge_scene()
+
+    def get_choice(self, valid_choices):
+        """Keep asking until the player enters a valid choice."""
+        choice = ""
+
+        while choice not in valid_choices:
+            choice = input("Choose: ").strip()
+
+            if choice not in valid_choices:
+                print("Invalid choice.")
+
+        return choice
+
+    def fork_in_road_scene(self):
+        player = self.player
+
+        print("\nYou reach a fork in the road.")
+        print("A ruined tower stands to the east, while a dark forest waits to the west.")
+        print("1. Search the ruined tower")
+        print("2. Enter the dark forest")
+        print("3. Rest by the roadside")
+
+        choice = self.get_choice(["1", "2", "3"])
+
+        if choice == "1":
+            print("\nYou search the ruined tower and find hidden treasure.")
+            gold_found = random.randint(15, 35)
+            player.gold += gold_found
+            print("You gain", gold_found, "gold.")
+
+        elif choice == "2":
+            print("\nYou enter the dark forest and something attacks!")
+            self.start_random_combat()
+
+        else:
+            print("\nYou rest by the roadside.")
+            heal_amount = random.randint(10, 20)
+            player.heal(heal_amount)
+            print("You recover", heal_amount, "HP.")
+
+    def abandoned_wagon_scene(self):
+        player = self.player
+
+        print("\nYou find an abandoned wagon beside the road.")
+        print("Its wheels are broken, but supplies may still be inside.")
+        print("1. Search the wagon")
+        print("2. Check for survivors")
+        print("3. Leave it alone")
+
+        choice = self.get_choice(["1", "2", "3"])
+
+        if choice == "1":
+            print("\nYou search the wagon and find useful supplies.")
+            player.potions += 1
+            gold_found = random.randint(5, 20)
+            player.gold += gold_found
+            print("You gain 1 potion and", gold_found, "gold.")
+
+        elif choice == "2":
+            print("\nA hidden bandit leaps from behind the wagon!")
+            self.start_random_combat()
+
+        else:
+            print("\nYou decide not to risk it and continue onward.")
+
+    def ancient_shrine_scene(self):
+        player = self.player
+
+        print("\nYou discover an ancient shrine glowing with blue light.")
+        print("The air feels heavy with magic.")
+        print("1. Pray at the shrine")
+        print("2. Touch the glowing stone")
+        print("3. Walk away")
+
+        choice = self.get_choice(["1", "2", "3"])
+
+        if choice == "1":
+            print("\nA warm light surrounds you.")
+            heal_amount = random.randint(15, 30)
+            player.heal(heal_amount)
+            print("You recover", heal_amount, "HP.")
+
+        elif choice == "2":
+            print("\nPower rushes through your weapon.")
+            attack_gain = random.randint(1, 3)
+            player.attack += attack_gain
+            print("Attack increases by", attack_gain)
+
+        else:
+            print("\nYou leave the shrine untouched.")
+
+    def broken_bridge_scene(self):
+        player = self.player
+
+        print("\nA broken bridge blocks your path across a deep ravine.")
+        print("Rotten boards creak in the wind.")
+        print("1. Cross carefully")
+        print("2. Search for another path")
+        print("3. Repair the bridge")
+
+        choice = self.get_choice(["1", "2", "3"])
+
+        if choice == "1":
+            if random.randint(1, 100) <= 50:
+                print("\nYou cross safely and find coins on the other side.")
+                gold_found = random.randint(10, 30)
+                player.gold += gold_found
+                print("You gain", gold_found, "gold.")
+            else:
+                print("\nA board snaps beneath your feet!")
+                damage = random.randint(8, 18)
+                player.take_damage(damage)
+                print("You take", damage, "damage.")
+
+        elif choice == "2":
+            print("\nThe longer path is safer, but tiring.")
+            heal_amount = random.randint(5, 12)
+            player.heal(heal_amount)
+            print("You catch your breath and recover", heal_amount, "HP.")
+
+        else:
+            print("\nYou repair the bridge and feel proud of your work.")
+            xp_gain = random.randint(8, 15)
+            player.gain_experience(xp_gain)
+
+    def start_random_combat(self):
+        """Start combat with a random enemy."""
+        if len(self.enemies) > 0:
+            enemy = random.choice(self.enemies)
+
+            enemy_copy = Enemy(
+                enemy.name,
+                enemy.max_hp,
+                enemy.attack,
+                enemy.reward
+            )
+
+            self.combat(enemy_copy)
+        else:
+            print("No enemies are nearby.")
+
+
     def combat(self, enemy):
         player = self.player
         print("\nA", enemy.name, "appears!")
@@ -425,7 +648,7 @@ class Game:
             print("3. Use Ability")
             print("4. Run")
             print("5. Use Potion")
-            choice = input("Choose: ")
+            choice = self.get_choice(["1", "2", "3", "4", "5"])
 
             defend = False
 
@@ -448,11 +671,18 @@ class Game:
                 else:
                     print("You fail to escape!")
 
+
+
             elif choice == "5":
+
                 player.use_potion()
 
+
             else:
-                print("Invalid choice.")
+
+                if choice != "":
+                    print("Invalid choice.")
+
                 continue
 
             if enemy.is_alive():
@@ -463,7 +693,12 @@ class Game:
             return
 
         print("You defeated", enemy.name + "!")
+
         player.enemies_defeated += 1
+
+        xp_gain = random.randint(10, 25)
+        player.gain_experience(xp_gain)
+
         self.give_reward(enemy)
 
     def give_reward(self, enemy):
@@ -473,16 +708,26 @@ class Game:
             gain = random.randint(8, 25)
             player.gold += gain
             print("You gain", gain, "gold.")
+
         elif enemy.reward == "potion":
             player.potions += 1
             print("You found a potion.")
+
+        elif enemy.reward == "boss":
+            xp_gain = random.randint(50, 75)
+            player.gain_experience(xp_gain)
+
+            gain = random.randint(75, 125)
+            player.gold += gain
+            print("You claim the dragon's hoard worth", gain, "gold.")
+
         elif enemy.reward == "treasure":
             gain = random.randint(30, 75)
             player.gold += gain
             print("You found treasure worth", gain, "gold.")
 
     def boss_fight(self):
-        boss = Enemy("Shadow Dragon", 40, 15, "treasure")
+        boss = Enemy("Shadow Dragon", 55, 18, "boss")
         print("\n================================")
         print("           FINAL BOSS")
         print("================================")
@@ -494,7 +739,8 @@ class Game:
         print("\nCurrent Status -> HP:", str(player.hp) + "/" + str(player.max_hp),
               "| Gold:", player.gold,
               "| Potions:", player.potions,
-              "| Ability Uses:", player.ability_uses)
+              "| Ability Uses:", player.ability_uses,
+              "| XP:", str(player.experience) + "/" + str(player.experience_to_next_level))
         print()
 
     def print_ending(self):
@@ -538,10 +784,27 @@ class Game:
             print("You survive the adventure and your journey continues.")
 
     def run(self):
-        self.build_player()
+        print("=================================")
+        print("        TERMINAL LEGENDS")
+        print("=================================")
+        print("1. New Game")
+        print("2. Load Last Character")
+
+        choice = input("Choose: ")
+
+        if choice == "2":
+            loaded = self.load_character()
+
+            if not loaded:
+                print("Starting a new game instead.")
+                self.build_player()
+                self.save_character()
+        else:
+            self.build_player()
+            self.save_character()
+
         self.print_intro()
         self.print_character()
-        self.save_character()
 
         print("(Saved character to: saves/last_character.json)")
         print("(Readable copy saved to: saves/last_character.txt)\n")
@@ -555,26 +818,43 @@ class Game:
             print("No enemies were loaded. The game cannot continue.")
             return
 
-        for scene in range(1, 5):
+        for scene in range(1, 7):
             if not self.player.is_alive():
                 break
 
-            print("========== Scene", str(scene) + "/4 ==========")
+            print("========== Scene", str(scene) + "/6 ==========")
             input("Press Enter to continue...")
 
-            if len(self.events) > 0 and random.randint(1, 2) == 1:
-                event = random.choice(self.events)
-                event.activate(self.player)
+            scene_type = random.randint(1, 2)
+
+            if scene_type == 1:
+                self.choice_scene()
+
             else:
                 enemy = random.choice(self.enemies)
-                enemy_copy = Enemy(enemy.name, enemy.max_hp, enemy.attack, enemy.reward)
+
+                enemy_copy = Enemy(
+                    enemy.name,
+                    enemy.max_hp,
+                    enemy.attack,
+                    enemy.reward
+                )
+
                 self.combat(enemy_copy)
+
+            # Chance for a random event after the scene
+            if self.player.is_alive() and len(self.events) > 0:
+                if random.randint(1, 100) <= 35:
+                    print("\n--- Travel Event ---")
+                    event = random.choice(self.events)
+                    event.activate(self.player)
 
             if not self.player.is_alive():
                 break
 
             if self.player.potions > 0 and self.player.hp < self.player.max_hp:
                 choice = input("Use a potion before moving on? (y/n): ").lower()
+
                 if choice == "y":
                     self.player.use_potion()
 
@@ -587,6 +867,8 @@ class Game:
         self.save_character()
 
 
+
 def run_game():
     game = Game()
     game.run()
+
